@@ -253,7 +253,7 @@ export const INIT_TICKETS = [
     counter: 2
   },
   {
-    id: 7,
+    id: 8,
     number: "S-009",
     name: "Kumara Dilshan",
     mobile: "07512312398",

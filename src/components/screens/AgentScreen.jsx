@@ -136,6 +136,26 @@ export default function AgentScreen({
     }
   }
 
+  function callNextToken() {
+    // Get next available token from queue (waiting or assigned status)
+    const availableTokens = sectionTickets
+      .filter((t) => t.status === "waiting" || t.status === "assigned")
+      .sort((a, b) => a.createdAt - b.createdAt);
+
+    if (availableTokens.length === 0) {
+      showToast("No tokens in queue", "var(--muted)");
+      return;
+    }
+
+    const nextToken = availableTokens[0];
+    setSelected(nextToken);
+    updateTicket(nextToken.id, { status: "assigned" });
+    showToast(`Called token ${nextToken.number}`, s.color);
+  }
+
+  // Check if agent can call next token
+  const canCallNextToken = !selected || selected.lifecycle === "sold" || selected.lifecycle === "dead";
+
   return (
     <div
       style={{
@@ -281,9 +301,6 @@ export default function AgentScreen({
                 cursor: "pointer",
                 transition: "all 0.2s",
               }}
-              onMouseHover={(e) =>
-                (e.currentTarget.style.opacity = "0.9")
-              }
             >
               Sign In
             </button>
@@ -412,6 +429,7 @@ export default function AgentScreen({
           </div>
           <select
             value={agentId || ""}
+            disabled
             onChange={(e) => setAgentId(e.target.value)}
             style={{
               background: "var(--s3)",
@@ -479,12 +497,12 @@ export default function AgentScreen({
         )}
       </div>
 
-      {/* Main two-col */}
+      {/* Main three-col */}
       <div
         style={{
           flex: 1,
           display: "grid",
-          gridTemplateColumns: "290px 1fr",
+          gridTemplateColumns: "290px 1fr 340px",
           overflow: "hidden",
         }}
       >
@@ -506,7 +524,7 @@ export default function AgentScreen({
             }}
           >
             {[
-              ["active", "Active"],
+              ["active", "Handling"],
               ["closed", "Closed"],
               ["all", "All"],
             ].map(([v, l]) => (
@@ -587,8 +605,8 @@ export default function AgentScreen({
           </div>
         </div>
 
-        {/* RIGHT detail */}
-        <div style={{ padding: "28px", overflowY: "auto" }}>
+        {/* MIDDLE - Form */}
+        <div style={{ padding: "24px", overflowY: "auto", borderRight: "1px solid var(--border)" }}>
           {!selected ? (
             <div
               style={{
@@ -605,174 +623,9 @@ export default function AgentScreen({
               <span style={{ fontSize: 14 }}>Select a ticket to manage</span>
             </div>
           ) : (
-            <div style={{ maxWidth: 680, animation: "fadeUp .3s ease" }}>
-              {/* Ticket header */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  justifyContent: "space-between",
-                  marginBottom: 22,
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      fontSize: 10,
-                      textTransform: "uppercase",
-                      letterSpacing: "2px",
-                      color: "var(--muted)",
-                      marginBottom: 6,
-                    }}
-                    className="orb"
-                  >
-                    Token
-                  </div>
-                  <div
-                    className="orb mono"
-                    style={{
-                      fontSize: 52,
-                      fontWeight: 900,
-                      color: s.color,
-                      lineHeight: 1,
-                      textShadow: `0 0 30px ${s.glow}`,
-                    }}
-                  >
-                    {selected.number}
-                  </div>
-                </div>
-                <LCChip lc={selected.lifecycle} large />
-              </div>
-
-              {/* Info grid */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3,1fr)",
-                  gap: 10,
-                  marginBottom: 22,
-                }}
-              >
-                {[
-                  ["Customer", selected.name, false],
-                  ["Mobile", selected.mobile, true],
-                  ["Language", selected.language, false],
-                  [
-                    "Model",
-                    VEHICLE_MODELS.find((m) => m.id === selected.model)?.label,
-                    false,
-                  ],
-                  ["Joined", formatTime(selected.createdAt), false],
-                  ["Wait", timeAgo(selected.createdAt), false],
-                ].map(([l, v, mono]) => (
-                  <div key={l} className="card-sm">
-                    <div
-                      style={{
-                        fontSize: 9,
-                        textTransform: "uppercase",
-                        letterSpacing: "1.5px",
-                        color: "var(--muted)",
-                        marginBottom: 4,
-                      }}
-                    >
-                      {l}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 500,
-                        fontFamily: mono
-                          ? "JetBrains Mono,monospace"
-                          : "inherit",
-                        color: "var(--text)",
-                      }}
-                    >
-                      {v || "—"}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Lifecycle stepper */}
-              {selected.lifecycle !== "sold" &&
-                selected.lifecycle !== "dead" && (
-                  <div style={{ marginBottom: 22 }}>
-                    <div
-                      style={{
-                        fontSize: 10,
-                        textTransform: "uppercase",
-                        letterSpacing: "1.5px",
-                        color: "var(--muted)",
-                        marginBottom: 12,
-                      }}
-                      className="orb"
-                    >
-                      Sales Lifecycle
-                    </div>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {LIFECYCLE.map((lc, i) => {
-                        const currentIdx = LIFECYCLE.findIndex(
-                          (l) => l.id === selected.lifecycle,
-                        );
-                        const isPast = i <= currentIdx;
-                        return (
-                          <button
-                            key={lc.id}
-                            onClick={() => setLifecycle(lc.id)}
-                            style={{
-                              padding: "7px 14px",
-                              borderRadius: 8,
-                              fontSize: 11,
-                              fontWeight: 600,
-                              transition: "all .15s",
-                              background: isPast
-                                ? `${lc.color}20`
-                                : "var(--s2)",
-                              color: isPast ? lc.color : "var(--muted)",
-                              border: `1px solid ${isPast ? lc.color + "50" : "var(--border2)"}`,
-                              cursor: "pointer",
-                            }}
-                          >
-                            {lc.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-              {/* Action buttons */}
-              {selected.lifecycle !== "sold" &&
-                selected.lifecycle !== "dead" && (
-                  <div style={{ display: "flex", gap: 10, marginBottom: 24 }}>
-                    {selected.status === "assigned" && (
-                      <button
-                        className="btn btn-cyan"
-                        style={{ flex: 1, padding: 13, fontSize: 13 }}
-                        onClick={startHandling}
-                      >
-                        ▶ Start Handling
-                      </button>
-                    )}
-                    <button
-                      className="btn btn-green"
-                      style={{ flex: 1, padding: 13, fontSize: 13 }}
-                      onClick={() => setLifecycle("sold")}
-                    >
-                      ✓ Mark as Sold
-                    </button>
-                    <button
-                      className="btn btn-red"
-                      style={{ flex: 1, padding: 13, fontSize: 13 }}
-                      onClick={() => setLifecycle("dead")}
-                    >
-                      ✗ Dead Lead
-                    </button>
-                  </div>
-                )}
-
+            <div style={{ animation: "fadeUp .3s ease" }}>
               {/* Notes section */}
-              <div style={{ marginBottom: 20 }}>
+              <div>
                 <div
                   style={{
                     fontSize: 10,
@@ -817,16 +670,16 @@ export default function AgentScreen({
                         </div>
                         <div
                           style={{
-                            fontSize: 13,
+                            fontSize: 12,
                             lineHeight: 1.6,
                             color: "var(--text)",
-                            marginBottom: 10,
+                            marginBottom: 8,
                           }}
                         >
                           {n.text}
                         </div>
                         <div
-                          style={{ display: "flex", gap: 8, flexWrap: "wrap" }}
+                          style={{ display: "flex", gap: 6, flexWrap: "wrap" }}
                         >
                           {n.customerType && (
                             <Tag label={`Type: ${n.customerType}`} />
@@ -876,7 +729,7 @@ export default function AgentScreen({
                       >
                         Add Note
                       </div>
-                      <div className="field" style={{ marginBottom: 14 }}>
+                      <div className="field" style={{ marginBottom: 12 }}>
                         <label>Discussion Summary *</label>
                         <textarea
                           className="inp"
@@ -885,14 +738,15 @@ export default function AgentScreen({
                             setNotes((p) => ({ ...p, text: e.target.value }))
                           }
                           placeholder="Summarize what was discussed..."
+                          style={{ minHeight: "80px" }}
                         />
                       </div>
                       <div
                         style={{
                           display: "grid",
-                          gridTemplateColumns: "1fr 1fr",
-                          gap: 10,
-                          marginBottom: 14,
+                          gridTemplateColumns: "1fr",
+                          gap: 8,
+                          marginBottom: 12,
                         }}
                       >
                         <div className="field" style={{ marginBottom: 0 }}>
@@ -910,6 +764,23 @@ export default function AgentScreen({
                             <option>New</option>
                             <option>Existing</option>
                           </select>
+                        </div>
+                        <div className="field" style={{ marginBottom: 0 }}>
+                          <label>Probability (%)</label>
+                          <input
+                            className="inp"
+                            type="number"
+                            min={0}
+                            max={100}
+                            placeholder="e.g. 70"
+                            value={notes.probability}
+                            onChange={(e) =>
+                              setNotes((p) => ({
+                                ...p,
+                                probability: e.target.value,
+                              }))
+                            }
+                          />
                         </div>
                         <div className="field" style={{ marginBottom: 0 }}>
                           <label>Expected Close Date</label>
@@ -964,27 +835,10 @@ export default function AgentScreen({
                             }
                           />
                         </div>
-                        <div className="field" style={{ marginBottom: 0 }}>
-                          <label>Probability (%)</label>
-                          <input
-                            className="inp"
-                            type="number"
-                            min={0}
-                            max={100}
-                            placeholder="e.g. 70"
-                            value={notes.probability}
-                            onChange={(e) =>
-                              setNotes((p) => ({
-                                ...p,
-                                probability: e.target.value,
-                              }))
-                            }
-                          />
-                        </div>
                       </div>
                       <button
                         className="btn btn-cyan"
-                        style={{ width: "100%", padding: 12, fontSize: 13 }}
+                        style={{ width: "100%", padding: 11, fontSize: 12 }}
                         disabled={!notes.text.trim()}
                         onClick={addNote}
                       >
@@ -993,6 +847,207 @@ export default function AgentScreen({
                     </div>
                   )}
               </div>
+            </div>
+          )}
+        </div>
+
+        {/* RIGHT - Token Details */}
+        <div style={{ padding: "24px", overflowY: "auto", background: "var(--s1)" }}>
+          {canCallNextToken ? (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                justifyContent: "center",
+                height: "100%",
+                color: "var(--muted)",
+                gap: 20,
+              }}
+            >
+              <div style={{ textAlign: "center" }}>
+                <div
+                  style={{
+                    fontSize: 48,
+                    opacity: 0.2,
+                    marginBottom: 12,
+                  }}
+                >
+                  {s.icon}
+                </div>
+                <div style={{ fontSize: 13, marginBottom: 8 }}>
+                  {selected ? "Token completed" : "No token selected"}
+                </div>
+                <div
+                  style={{ fontSize: 11, color: "var(--muted)", marginBottom: 20 }}
+                >
+                  {sectionTickets.filter((t) => t.status === "waiting" || t.status === "assigned").length} in queue
+                </div>
+              </div>
+              <button
+                onClick={callNextToken}
+                style={{
+                  width: "100%",
+                  padding: "14px 16px",
+                  borderRadius: 8,
+                  background: s.color,
+                  color: "#000",
+                  border: "none",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                }}
+              >
+                📞 Call Next Token
+              </button>
+            </div>
+          ) : (
+            <div style={{ animation: "fadeUp .3s ease" }}>
+              {/* Ticket header */}
+              <div style={{ marginBottom: 20 }}>
+                <div
+                  style={{
+                    fontSize: 9,
+                    textTransform: "uppercase",
+                    letterSpacing: "2px",
+                    color: "var(--muted)",
+                    marginBottom: 6,
+                  }}
+                  className="orb"
+                >
+                  Token
+                </div>
+                <div
+                  className="orb mono"
+                  style={{
+                    fontSize: 44,
+                    fontWeight: 900,
+                    color: s.color,
+                    lineHeight: 1,
+                    textShadow: `0 0 30px ${s.glow}`,
+                    marginBottom: 10,
+                  }}
+                >
+                  {selected.number}
+                </div>
+                <LCChip lc={selected.lifecycle} large />
+              </div>
+
+              {/* Info grid */}
+              <div style={{ marginBottom: 20 }}>
+                {[
+                  ["Customer", selected.name, false],
+                  ["Mobile", selected.mobile, true],
+                  ["Language", selected.language, false],
+                  ["Joined", formatTime(selected.createdAt), false],
+                  ["Wait", timeAgo(selected.createdAt), false],
+                ].map(([l, v, mono]) => (
+                  <div key={l} style={{ marginBottom: 12 }}>
+                    <div
+                      style={{
+                        fontSize: 8,
+                        textTransform: "uppercase",
+                        letterSpacing: "1px",
+                        color: "var(--muted)",
+                        marginBottom: 3,
+                      }}
+                    >
+                      {l}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 500,
+                        fontFamily: mono
+                          ? "JetBrains Mono,monospace"
+                          : "inherit",
+                        color: "var(--text)",
+                      }}
+                    >
+                      {v || "—"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Lifecycle stepper */}
+              {selected.lifecycle !== "sold" &&
+                selected.lifecycle !== "dead" && (
+                  <div style={{ marginBottom: 20 }}>
+                    <div
+                      style={{
+                        fontSize: 8,
+                        textTransform: "uppercase",
+                        letterSpacing: "1px",
+                        color: "var(--muted)",
+                        marginBottom: 10,
+                      }}
+                      className="orb"
+                    >
+                      Sales Lifecycle
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                      {LIFECYCLE.map((lc, i) => {
+                        const currentIdx = LIFECYCLE.findIndex(
+                          (l) => l.id === selected.lifecycle,
+                        );
+                        const isPast = i <= currentIdx;
+                        return (
+                          <button
+                            key={lc.id}
+                            onClick={() => setLifecycle(lc.id)}
+                            style={{
+                              padding: "7px 10px",
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              transition: "all .15s",
+                              background: isPast
+                                ? `${lc.color}20`
+                                : "var(--s2)",
+                              color: isPast ? lc.color : "var(--muted)",
+                              border: `1px solid ${isPast ? lc.color + "50" : "var(--border2)"}`,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {lc.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              {/* Action buttons */}
+              {selected.lifecycle !== "sold" &&
+                selected.lifecycle !== "dead" && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    {selected.status === "assigned" && (
+                      <button
+                        className="btn btn-cyan"
+                        style={{ padding: 10, fontSize: 12 }}
+                        onClick={startHandling}
+                      >
+                        ▶ Start Handling
+                      </button>
+                    )}
+                    <button
+                      className="btn btn-green"
+                      style={{ padding: 10, fontSize: 12 }}
+                      onClick={() => setLifecycle("sold")}
+                    >
+                      ✓ Mark as Sold
+                    </button>
+                    <button
+                      className="btn btn-red"
+                      style={{ padding: 10, fontSize: 12 }}
+                      onClick={() => setLifecycle("dead")}
+                    >
+                      ✗ Dead Lead
+                    </button>
+                  </div>
+                )}
             </div>
           )}
         </div>
