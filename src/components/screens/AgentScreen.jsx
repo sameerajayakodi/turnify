@@ -17,6 +17,8 @@ export default function AgentScreen({
   const [agentId, setAgentId] = useState(
     agents.find((a) => a.section === sectionId)?.id || null,
   );
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [password, setPassword] = useState("");
   const [selected, setSelected] = useState(null);
   const [notes, setNotes] = useState({
     text: "",
@@ -53,6 +55,29 @@ export default function AgentScreen({
       (t) => t.lifecycle === "sold" || t.lifecycle === "dead",
     ).length,
   };
+
+  function handleLogin() {
+    if (!agentId || !password.trim()) {
+      showToast("Please select agent and enter password", "var(--red)");
+      return;
+    }
+    // Simple password check (in real app, would be more secure)
+    if (password === "1234") {
+      setLoggedIn(true);
+      showToast(`Welcome ${agent?.name}!`, s.color);
+      setPassword("");
+    } else {
+      showToast("Incorrect password", "var(--red)");
+      setPassword("");
+    }
+  }
+
+  function handleLogout() {
+    setLoggedIn(false);
+    setPassword("");
+    setSelected(null);
+    showToast("Logged out", "var(--muted)");
+  }
 
   function setAgentStatusFn(status) {
     setAgents((prev) =>
@@ -120,7 +145,173 @@ export default function AgentScreen({
         flexDirection: "column",
       }}
     >
-      {/* header */}
+      {!loggedIn ? (
+        // LOGIN SCREEN
+        <div
+          style={{
+            minHeight: "100vh",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "400px",
+              padding: "40px 32px",
+              borderRadius: 12,
+              background: "var(--s1)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: 12,
+                marginBottom: 32,
+              }}
+            >
+              <div
+                style={{
+                  width: 60,
+                  height: 60,
+                  borderRadius: "50%",
+                  background: `linear-gradient(135deg,${s.color}33,${s.color}11)`,
+                  border: `2px solid ${s.color}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: 32,
+                }}
+              >
+                {s.icon}
+              </div>
+              <div style={{ textAlign: "center" }}>
+                <h2
+                  style={{
+                    fontSize: 24,
+                    fontWeight: 700,
+                    marginBottom: 4,
+                    color: "var(--text)",
+                  }}
+                >
+                  Agent Login
+                </h2>
+                <p style={{ fontSize: 13, color: "var(--muted)" }}>
+                  {s.label} Section
+                </p>
+              </div>
+            </div>
+
+            <div className="field" style={{ marginBottom: 20 }}>
+              <label style={{ fontSize: 12 }}>Select Agent *</label>
+              <select
+                value={agentId || ""}
+                onChange={(e) => {
+                  setAgentId(e.target.value);
+                  setPassword("");
+                }}
+                style={{
+                  width: "100%",
+                  background: "var(--s2)",
+                  border: "1px solid var(--border)",
+                  color: "var(--text)",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 500,
+                }}
+              >
+                <option value="">Choose an agent...</option>
+                {agents
+                  .filter((a) => a.section === sectionId)
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div className="field" style={{ marginBottom: 28 }}>
+              <label style={{ fontSize: 12 }}>Password *</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+                placeholder="Enter password"
+                style={{
+                  width: "100%",
+                  background: "var(--s2)",
+                  border: "1px solid var(--border)",
+                  color: "var(--text)",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  boxSizing: "border-box",
+                }}
+              />
+              <div
+                style={{
+                  fontSize: 10,
+                  color: "var(--muted)",
+                  marginTop: 6,
+                }}
+              >
+                Demo password: <span style={{ fontWeight: 600 }}>1234</span>
+              </div>
+            </div>
+
+            <button
+              onClick={handleLogin}
+              style={{
+                width: "100%",
+                padding: "12px",
+                borderRadius: 8,
+                background: s.color,
+                color: "#000",
+                border: "none",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: "pointer",
+                transition: "all 0.2s",
+              }}
+              onMouseHover={(e) =>
+                (e.currentTarget.style.opacity = "0.9")
+              }
+            >
+              Sign In
+            </button>
+
+            <button
+              onClick={() => setScreen("hub")}
+              style={{
+                width: "100%",
+                padding: "10px",
+                marginTop: 12,
+                borderRadius: 8,
+                background: "transparent",
+                color: "var(--muted)",
+                border: "1px solid var(--border)",
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: "pointer",
+                transition: "all 0.2s",
+              }}
+            >
+              Back to Hub
+            </button>
+          </div>
+        </div>
+      ) : (
+        // MAIN AGENT SCREEN
+        <>
+          {/* header */}
       <div
         style={{
           display: "flex",
@@ -133,10 +324,10 @@ export default function AgentScreen({
       >
         <button
           className="btn btn-ghost"
-          onClick={() => setScreen("hub")}
+          onClick={handleLogout}
           style={{ fontSize: 12 }}
         >
-          ← Hub
+          ← Logout
         </button>
         {/* <div
           style={{
@@ -806,6 +997,8 @@ export default function AgentScreen({
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
