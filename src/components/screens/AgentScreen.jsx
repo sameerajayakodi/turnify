@@ -138,7 +138,7 @@ export default function AgentScreen({
         >
           ← Hub
         </button>
-        <div
+        {/* <div
           style={{
             width: 4,
             height: 32,
@@ -153,13 +153,13 @@ export default function AgentScreen({
             {s.label}
           </div>
           <div style={{ fontSize: 11, color: "var(--muted)" }}>Agent Panel</div>
-        </div>
+        </div> */}
         {/* Stats */}
         <div style={{ marginLeft: "auto", display: "flex", gap: 20 }}>
           {[
             ["Waiting", stats.waiting, "var(--gold)"],
-            ["Assigned", stats.assigned, "var(--cyan)"],
             ["Handling", stats.handling, s.color],
+            ["Assigned", stats.assigned, "var(--cyan)"],
             ["Closed", stats.closed, "var(--green)"],
           ].map(([l, v, c]) => (
             <div key={l} style={{ textAlign: "center" }}>

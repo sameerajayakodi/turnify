@@ -142,7 +142,8 @@ export default function KioskScreen({
       {/* Step bar */}
       {step < 3 && (
         <StepBar
-          steps={["Details", "Section & Vehicle", "Confirm"]}
+          // steps={["Details", "Section & Vehicle", "Confirm"]}
+          steps={["Details", "Confirm"]}
           current={step}
         />
       )}
@@ -236,7 +237,10 @@ export default function KioskScreen({
                 className="btn btn-cyan"
                 style={{ width: "100%", padding: 15, fontSize: 14 }}
                 disabled={!form.mobile.trim() || !form.name.trim()}
-                onClick={() => setStep(1)}
+                onClick={() =>{ 
+                  set("section", 'service');
+                  set("model", "");
+                  setStep(2)}}
               >
                 Continue →
               </button>
@@ -244,8 +248,8 @@ export default function KioskScreen({
           )}
 
           {/* STEP 1 — Section & Vehicle */}
-          {step === 1 && (
-            <div className="card" style={{ borderColor: "var(--border2)" }}>
+          {/* {step === 1 && ( */}
+            {/* <div className="card" style={{ borderColor: "var(--border2)" }}>
               <div
                 className="orb"
                 style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}
@@ -398,8 +402,8 @@ export default function KioskScreen({
                   Review →
                 </button>
               </div>
-            </div>
-          )}
+            {/* </div> */}
+          {/* )} */}
 
           {/* STEP 2 — Confirm */}
           {step === 2 && selectedSec && (
@@ -435,7 +439,7 @@ export default function KioskScreen({
                   ["Name", form.name, false],
                   ["Mobile", form.mobile, true],
                   ["Language", form.language, false],
-                  ["Section", selectedSec.label, false],
+                  ["Date & Time", new Date().toLocaleString(), true],
                   ["Est. Waiting", `~${waiting} ahead`, false],
                 ].map(([l, v, mono]) => (
                   <div key={l} className="card-sm">
@@ -469,7 +473,7 @@ export default function KioskScreen({
               <div style={{ display: "flex", gap: 12 }}>
                 <button
                   className="btn btn-ghost"
-                  onClick={() => setStep(1)}
+                  onClick={() => setStep(0)}
                   style={{ flex: 1, padding: 13 }}
                 >
                   ← Back
@@ -533,7 +537,7 @@ export default function KioskScreen({
                   >
                     {issued.number}
                   </div>
-                  <div
+                  {/* <div
                     className="orb"
                     style={{
                       fontSize: 14,
@@ -543,7 +547,7 @@ export default function KioskScreen({
                     }}
                   >
                     {s.label}
-                  </div>
+                  </div> */}
                   <div
                     style={{
                       height: 1,
@@ -626,7 +630,7 @@ export default function KioskScreen({
                     style={{ width: "100%", padding: 13 }}
                     onClick={() => {
                       reset();
-                      setScreen("hub");
+                      // setScreen("hub");
                     }}
                   >
                     ✕ Close

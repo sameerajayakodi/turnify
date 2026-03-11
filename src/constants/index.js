@@ -236,6 +236,38 @@ export const INIT_TICKETS = [
     ],
     closedAt: new Date(Date.now() - 79200000),
   },
+  {
+    id: 7,
+    number: "S-007",
+    name: "Saman Perera",
+    mobile: "0751231098",
+    section: "sales",
+    model: "svc_maj",
+    language: "English",
+    status: "calling",
+    lifecycle: "open",
+    agentId: null,
+    createdAt: new Date(Date.now() - 600000),
+    notes: [],
+    closedAt: null,
+    counter: 2
+  },
+  {
+    id: 7,
+    number: "S-009",
+    name: "Kumara Dilshan",
+    mobile: "07512312398",
+    section: "sales",
+    model: "svc_maj",
+    language: "Tamil",
+    status: "calling",
+    lifecycle: "open",
+    agentId: null,
+    createdAt: new Date(Date.now() - 600000),
+    notes: [],
+    closedAt: null,
+    counter: 5
+  },
 ];
 
 export const INIT_COUNTERS = {

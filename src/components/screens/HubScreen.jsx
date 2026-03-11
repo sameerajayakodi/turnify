@@ -135,6 +135,20 @@ export default function HubScreen({ tickets, agents, setScreen }) {
               color: "var(--green)",
               screen: "overview",
             },
+            {
+              icon: "🖥️",
+              title: "Agent Dashboard",
+              desc: "Find agent workspace and performance",
+              color: "var(--green)",
+              screen: "agent-sales",
+            },
+            {
+              icon: "👥",
+              title: "Queue Dashboard",
+              desc: "Find section queue status",
+              color: "var(--green)",
+              screen: "board-sales",
+            },
           ].map((c) => (
             <button
               key={c.screen}
